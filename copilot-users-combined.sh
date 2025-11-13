@@ -1,10 +1,22 @@
 #!/bin/bash
 
-# export PAYO_TOKEN=<your_pat>
-# export PAYO_ENT=payo
-# curl -H "Authorization: Bearer $PAYO_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/enterprises/$PAYO_ENT/copilot/metrics/reports/users-28-day/latest
+export PAYO_TOKEN=<PAYO_PAT>
+# PAT Should be classic and have manage_billing:copilot and read:enterprise scopes perms
+export PAYO_ENT=payo
 
-# Take the outputted URL and Download it under the name payo.json. Unfortunately I can't test this in my env since I don't have a demo instance of github copilot for non-ghe.
+# Get the download URL from the API
+PAYO_RESPONSE=$(curl -s -H "Authorization: Bearer $PAYO_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/enterprises/$PAYO_ENT/copilot/metrics/reports/users-28-day/latest)
+
+# Extract the download_links URL (first one in the array)
+PAYO_DOWNLOAD_URL=$(echo "$PAYO_RESPONSE" | python3 -c "import sys, json; data = json.load(sys.stdin); print(data['download_links'][0] if 'download_links' in data and len(data['download_links']) > 0 else '')")
+
+if [ -n "$PAYO_DOWNLOAD_URL" ]; then
+    echo "Downloading payo.json from $PAYO_DOWNLOAD_URL"
+    curl -s -o payo.json "$PAYO_DOWNLOAD_URL"
+    echo "Downloaded payo.json"
+else
+    echo "Error: Could not extract download URL from API response"
+fi
 
 # Process payo.json
 python3 << 'EOF'
@@ -44,11 +56,23 @@ with open('users-uniq-payo.csv', 'w', newline='') as f:
         writer.writerow([user_login, date_str])
 EOF
 
-# export PAYOGIT_TOKEN=<your_pat>
-# export PAYOGIT_ENT=payogit
-# curl -H "Authorization: Bearer $PAYOGIT_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/enterprises/$PAYOGIT_ENT/copilot/metrics/reports/users-28-day/latest
+export PAYOGIT_TOKEN=<PAYOGIT_PAT>
+#PAT should be classic and have manage_billing:copilot, read:org and read:enterprise scopes perms
+export PAYOGIT_ORG=Payoneer-emu
 
-# Take the outputted URL and Download it under the name payogit.json. Unfortunately I can't test this in my env since I don't have a demo instance of github copilot for non-ghe.
+# Get the download URL from the API
+PAYOGIT_RESPONSE=$(curl -s -H "Authorization: Bearer $PAYOGIT_TOKEN" -H "X-GitHub-Api-Version: 2022-11-28" https://api.github.com/enterprises/$PAYOGIT_ORG/copilot/metrics/reports/users-28-day/latest)
+
+# Extract the download_links URL (first one in the array)
+PAYOGIT_DOWNLOAD_URL=$(echo "$PAYOGIT_RESPONSE" | python3 -c "import sys, json; data = json.load(sys.stdin); print(data['download_links'][0] if 'download_links' in data and len(data['download_links']) > 0 else '')")
+
+if [ -n "$PAYOGIT_DOWNLOAD_URL" ]; then
+    echo "Downloading payogit.json from $PAYOGIT_DOWNLOAD_URL"
+    curl -s -o payogit.json "$PAYOGIT_DOWNLOAD_URL"
+    echo "Downloaded payogit.json"
+else
+    echo "Error: Could not extract download URL from API response"
+fi
 
 # Process payogit.json
 python3 << 'EOF'
